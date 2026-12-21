@@ -1,57 +1,48 @@
 package com.bettermchats.BetterMChats.client;
 
 import com.bettermchats.BetterMChats.FiveMHudMod;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientChatEvent;
-import net.minecraft.network.chat.Component;
-import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+
 import java.util.Set;
 
 @EventBusSubscriber(modid = FiveMHudMod.MODID, value = Dist.CLIENT)
 public class ClientEventHandler {
-
     @SubscribeEvent
-    public static void onClientChat(ClientChatEvent event) {
-        String message = event.getMessage().trim();
-
-        if (message.startsWith("/hudmute ")) {
-            event.setCanceled(true);
-            String channel = message.substring(9).trim();
-            if (channel.isEmpty()) { showUsage(); return; }
-            MuteManager.muteChannel(channel);
-            Minecraft.getInstance().gui.getChat().addMessage(
-                    Component.literal("§a[BetterMChats] Muted: " + channel.toUpperCase()));
-            return;
-        }
-
-        if (message.startsWith("/hudunmute ")) {
-            event.setCanceled(true);
-            String channel = message.substring(11).trim();
-            if (channel.isEmpty()) { showUsage(); return; }
-            MuteManager.unmuteChannel(channel);
-            Minecraft.getInstance().gui.getChat().addMessage(
-                    Component.literal("§a[BetterMChats] Unmuted: " + channel.toUpperCase()));
-            return;
-        }
-
-        if (message.startsWith("/hudmutedsz") || message.equals("/hudmuted")) {
-            event.setCanceled(true);
-            Set<String> mutedChannels = MuteManager.getMutedChannels();
-            if (mutedChannels.isEmpty()) {
-                Minecraft.getInstance().gui.getChat().addMessage(
-                        Component.literal("§c[BetterMChats] No channels muted."));
-            } else {
-                Minecraft.getInstance().gui.getChat().addMessage(
-                        Component.literal("§b[BetterMChats] Muted channels: " + String.join(", ", mutedChannels)));
-            }
-        }
+    public static void register(RegisterClientCommandsEvent event) {
+        var dispatcher = event.getDispatcher();
+        dispatcher.register(Commands.literal("hudmute")
+                .then(Commands.argument("channel", StringArgumentType.greedyString())
+                        .executes(ctx -> setMuted(StringArgumentType.getString(ctx, "channel"), true))));
+        dispatcher.register(Commands.literal("hudunmute")
+                .then(Commands.argument("channel", StringArgumentType.greedyString())
+                        .executes(ctx -> setMuted(StringArgumentType.getString(ctx, "channel"), false))));
+        dispatcher.register(Commands.literal("hudmuted").executes(ctx -> {
+            Set<String> muted = MuteManager.getMutedChannels();
+            feedback(muted.isEmpty() ? "No channels muted." : "Muted channels: " + String.join(", ", muted));
+            return 1;
+        }));
     }
 
-    private static void showUsage() {
-        Minecraft.getInstance().gui.getChat().addMessage(Component.literal("§c/hudmute <channel> - Mute a channel"));
-        Minecraft.getInstance().gui.getChat().addMessage(Component.literal("§c/hudunmute <channel> - Unmute a channel"));
-        Minecraft.getInstance().gui.getChat().addMessage(Component.literal("§c/hudmuted - List all muted channels"));
+    private static int setMuted(String channel, boolean muted) {
+        String label = MuteManager.normalize(channel);
+        if (label.isEmpty()) return 0;
+        if (muted) {
+            MuteManager.muteChannel(label);
+        } else {
+            MuteManager.unmuteChannel(label);
+        }
+        feedback((muted ? "Muted: " : "Unmuted: ") + label);
+        return 1;
+    }
+
+    private static void feedback(String text) {
+        Minecraft.getInstance().gui.getChat().addMessage(Component.literal("[BetterMChats] " + text));
     }
 }

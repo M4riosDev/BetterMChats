@@ -9,7 +9,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.network.chat.Component;
@@ -17,14 +16,12 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Locale;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
 
 public class ModCommands {
 
-    private static final List<String> REGISTERED_GROUPS = new ArrayList<>();
     private static final RateLimiter RATE_LIMITER = new RateLimiter();
     private static final long ME_COOLDOWN_MS = 3000L;
     
@@ -46,7 +43,7 @@ public class ModCommands {
     }
 
     private static final SuggestionProvider<CommandSourceStack> GROUP_SUGGESTIONS = (ctx, builder) -> {
-        for (String group : REGISTERED_GROUPS) {
+        for (String group : List.of("admin", "staff", "user")) {
             builder.suggest(group);
         }
         return builder.buildFuture();
@@ -96,7 +93,7 @@ public class ModCommands {
                         })));
 
         d.register(Commands.literal("hud")
-                .requires(src -> src.hasPermission(0))
+                .requires(src -> src.hasPermission(3))
                 .then(Commands.argument("raw", StringArgumentType.greedyString())
                         .executes(ctx -> {
                             sendToAll(ctx.getSource().getServer(),
@@ -154,8 +151,6 @@ public class ModCommands {
                                    String colorHex,
                                    boolean staffOnly,
                                    int staffPermLevel) {
-
-        REGISTERED_GROUPS.add(cmd);
 
         d.register(Commands.literal(cmd)
                 .requires(src -> src.hasPermission(staffOnly ? staffPermLevel : 0))

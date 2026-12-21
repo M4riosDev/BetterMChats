@@ -59,9 +59,9 @@ public class FiveMChatScreen extends ChatScreen {
         int screenW = mc.getWindow().getGuiScaledWidth();
         int screenH = mc.getWindow().getGuiScaledHeight();
 
-        int width = Math.min(Math.min(ClientHudState.width, 260), screenW - 16);
+        int width = ClientHudState.widthFor(screenW);
         int baseLineH = ClientHudState.lineHeight;
-        int offX = ClientHudState.offsetX;
+        int offX = ClientHudState.offsetFor(screenW, width);
         int offY = ClientHudState.offsetY;
 
         int x = offX;
