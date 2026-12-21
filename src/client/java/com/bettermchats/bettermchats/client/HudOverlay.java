@@ -15,7 +15,6 @@ import net.minecraft.util.Identifier;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -25,6 +24,11 @@ public class HudOverlay {
     static final List<Entry> HISTORY = new ArrayList<>();
 
     public static int maxHistoryEntries = 500;
+
+    static void expireMessages(long now) {
+        long lifetime = (long) ClientHudState.lifeMs + ClientHudState.fadeMs;
+        ENTRIES.removeIf(entry -> now - entry.createdAt >= lifetime);
+    }
 
     public static void clearAllMessages() {
         ENTRIES.clear();
@@ -61,9 +65,9 @@ public class HudOverlay {
         int screenWidth = mc.getWindow().getScaledWidth();
         int screenHeight = mc.getWindow().getScaledHeight();
 
-        int width = Math.min(Math.min(ClientHudState.width, 260), screenWidth - 16);
+        int width = ClientHudState.widthFor(screenWidth);
         int baseLineH = ClientHudState.lineHeight;
-        int offX = ClientHudState.offsetX;
+        int offX = ClientHudState.offsetFor(screenWidth, width);
         int offY = ClientHudState.offsetY;
 
         boolean chatOpen = (mc.currentScreen instanceof ChatScreen) || (mc.currentScreen instanceof FiveMChatScreen);
@@ -90,18 +94,11 @@ public class HudOverlay {
         }
 
         long now = System.currentTimeMillis();
+        if (!chatOpen) expireMessages(now);
 
-        if (!chatOpen) {
-            ENTRIES.removeIf(en -> (now - en.createdAt) > (long) ClientHudState.lifeMs + (long) ClientHudState.fadeMs);
-        }
-
-        Iterator<Entry> it = ENTRIES.iterator();
         int cursorY = yStart;
-
-        while (it.hasNext()) {
-            Entry en = it.next();
+        for (Entry en : ENTRIES) {
             long age = now - en.createdAt;
-
             float alpha = 1.0f;
             if (!chatOpen) {
                 if (age > ClientHudState.lifeMs && ClientHudState.fadeMs > 0) {
@@ -202,9 +199,7 @@ public class HudOverlay {
         List<String> lines = wrapLines(font, full, maxTextW);
 
         int height = Math.max(18, pad + (lines.size() * lineH) + pad);
-        int gap = (lines.size() > 1) ? 8 : 4;
-
-        return new Measure(lines, height, gap, cursorX);
+        return new Measure(lines, height, ClientHudState.gap, cursorX);
     }
 
     private static List<String> wrapLines(TextRenderer font, String text, int maxWidth) {

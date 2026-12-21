@@ -23,7 +23,7 @@ public class ClientHudState {
         ClientHudState.anchor = anchor;
         ClientHudState.offsetX = clamp(offsetX, 0, 500);
         ClientHudState.offsetY = clamp(offsetY, 0, 500);
-        ClientHudState.width = clamp(width, 120, 260);
+        ClientHudState.width = clamp(width, 120, 900);
         ClientHudState.lineHeight = clamp(lineHeight, 12, 40);
         ClientHudState.gap = clamp(gap, 0, 30);
         ClientHudState.maxEntries = clamp(maxEntries, 1, 20);
@@ -31,6 +31,14 @@ public class ClientHudState {
         ClientHudState.fadeMs = clamp(fadeMs, 0, 10000);
         ClientHudState.showIcon = showIcon;
         ClientHudState.iconSize = clamp(iconSize, 8, 32);
+    }
+
+    static int widthFor(int screenWidth) {
+        return Math.max(1, Math.min(width, screenWidth - 16));
+    }
+
+    static int offsetFor(int screenWidth, int boxWidth) {
+        return Math.min(offsetX, Math.max(0, screenWidth - boxWidth));
     }
 
     private static int clamp(int v, int min, int max) {

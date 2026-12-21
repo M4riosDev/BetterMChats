@@ -1,62 +1,43 @@
 package com.bettermchats.bettermchats.client;
 
-import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
 import net.minecraft.text.Text;
 
 import java.util.Set;
 
-
 public class ClientEventHandler {
-
     public static void register() {
-        ClientSendMessageEvents.ALLOW_COMMAND.register(ClientEventHandler::onClientCommand);
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
+            dispatcher.register(ClientCommandManager.literal("hudmute")
+                    .then(ClientCommandManager.argument("channel", StringArgumentType.greedyString())
+                            .executes(ctx -> setMuted(StringArgumentType.getString(ctx, "channel"), true))));
+            dispatcher.register(ClientCommandManager.literal("hudunmute")
+                    .then(ClientCommandManager.argument("channel", StringArgumentType.greedyString())
+                            .executes(ctx -> setMuted(StringArgumentType.getString(ctx, "channel"), false))));
+            dispatcher.register(ClientCommandManager.literal("hudmuted").executes(ctx -> {
+                Set<String> muted = MuteManager.getMutedChannels();
+                feedback(muted.isEmpty() ? "No channels muted." : "Muted channels: " + String.join(", ", muted));
+                return 1;
+            }));
+        });
     }
 
-    private static boolean onClientCommand(String command) {
-        if (command.startsWith("hudmute ")) {
-            String channel = command.substring(8).trim();
-            if (channel.isEmpty()) {
-                showUsage();
-                return false;
-            }
-            MuteManager.muteChannel(channel);
-            chat().addMessage(Text.literal("\u00a7a[BetterMChats] Muted: " + channel.toUpperCase()));
-            return false;
+    private static int setMuted(String channel, boolean muted) {
+        String label = MuteManager.normalize(channel);
+        if (label.isEmpty()) return 0;
+        if (muted) {
+            MuteManager.muteChannel(label);
+        } else {
+            MuteManager.unmuteChannel(label);
         }
-
-        if (command.startsWith("hudunmute ")) {
-            String channel = command.substring(10).trim();
-            if (channel.isEmpty()) {
-                showUsage();
-                return false;
-            }
-            MuteManager.unmuteChannel(channel);
-            chat().addMessage(Text.literal("\u00a7a[BetterMChats] Unmuted: " + channel.toUpperCase()));
-            return false;
-        }
-
-        if (command.startsWith("hudmutedsz") || command.equals("hudmuted")) {
-            Set<String> mutedChannels = MuteManager.getMutedChannels();
-            if (mutedChannels.isEmpty()) {
-                chat().addMessage(Text.literal("\u00a7c[BetterMChats] No channels muted."));
-            } else {
-                chat().addMessage(Text.literal("\u00a7b[BetterMChats] Muted channels: " + String.join(", ", mutedChannels)));
-            }
-            return false;
-        }
-
-        return true;
+        feedback((muted ? "Muted: " : "Unmuted: ") + label);
+        return 1;
     }
 
-    private static void showUsage() {
-        chat().addMessage(Text.literal("\u00a7c/hudmute <channel> - Mute a channel"));
-        chat().addMessage(Text.literal("\u00a7c/hudunmute <channel> - Unmute a channel"));
-        chat().addMessage(Text.literal("\u00a7c/hudmuted - List all muted channels"));
-    }
-
-    private static ChatHud chat() {
-        return MinecraftClient.getInstance().inGameHud.getChatHud();
+    private static void feedback(String text) {
+        MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.literal("[BetterMChats] " + text));
     }
 }

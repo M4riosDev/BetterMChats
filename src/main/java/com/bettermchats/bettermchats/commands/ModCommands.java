@@ -13,7 +13,6 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -23,7 +22,6 @@ import java.util.Set;
 
 public class ModCommands {
 
-    private static final List<String> REGISTERED_GROUPS = new ArrayList<>();
     private static final RateLimiter RATE_LIMITER = new RateLimiter();
     private static final long ME_COOLDOWN_MS = 3000L;
 
@@ -45,7 +43,7 @@ public class ModCommands {
     }
 
     private static final SuggestionProvider<ServerCommandSource> GROUP_SUGGESTIONS = (ctx, builder) -> {
-        for (String group : REGISTERED_GROUPS) {
+        for (String group : List.of("admin", "staff", "user")) {
             builder.suggest(group);
         }
         return builder.buildFuture();
@@ -102,7 +100,7 @@ public class ModCommands {
                         })));
 
         d.register(CommandManager.literal("hud")
-                .requires(src -> src.hasPermissionLevel(0))
+                .requires(src -> src.hasPermissionLevel(3))
                 .then(CommandManager.argument("raw", StringArgumentType.greedyString())
                         .executes(ctx -> {
                             sendToAll(ctx.getSource().getServer(),
@@ -160,8 +158,6 @@ public class ModCommands {
                                     String colorHex,
                                     boolean staffOnly,
                                     int staffPermLevel) {
-
-        REGISTERED_GROUPS.add(cmd);
 
         d.register(CommandManager.literal(cmd)
                 .requires(src -> src.hasPermissionLevel(staffOnly ? staffPermLevel : 0))
