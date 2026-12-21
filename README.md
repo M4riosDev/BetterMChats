@@ -7,9 +7,9 @@
 </p>
 <p align="center">
   <img src="https://img.shields.io/badge/Minecraft-Multi--Version-green?logo=minecraft&style=flat-square" alt="Minecraft Multi-Version">
-  <img src="https://img.shields.io/badge/Forge-Supported-orange?logo=curseforge&style=flat-square" alt="NeoForge Supported">
+  <img src="https://img.shields.io/badge/Forge-Supported-orange?logo=curseforge&style=flat-square" alt="Forge Supported">
   <img src="https://img.shields.io/badge/Status-Active-blue?style=flat-square" alt="Status Active">
-  <img src="https://img.shields.io/badge/Version-1.1.6-blue?style=flat-square" alt="Version 1.1.6">
+  <img src="https://img.shields.io/badge/Version-1.1.7-blue?style=flat-square" alt="Version 1.1.7">
   <img src="https://img.shields.io/badge/dynamic/json?url=https://betterchatsapi.marioss.dpdns.org/roleplaychats/downloads&query=$.message&label=Downloads&style=flat-square">
 </p>
 <p align="center">
@@ -34,22 +34,22 @@ BetterMChats replaces Minecraft's default chat with a clean, animated HUD system
 - 🎨 **Styled messages** — icons, labels, and colors for each channel type
 - 🖥️ **HUD overlay** — replaces vanilla chat with a sleek on-screen display
 - ✨ **Smooth animations** — fluid transitions for a polished feel
-- 🔧 **Standalone** — no dependencies required
+- 🔧 **Installation** — install the matching build on both the client and server. Fabric also requires Fabric API.
 
 ---
 
-## ⚠️ Important Notice (v1.1.7+)
-Starting from **version 1.1.7**, the following changes are being introduced:
-- Support for **Minecraft 1.16.5 and 1.19.4 will be discontinued**
-- The mod is transitioning from **Forge** to **NeoForge**
-- Future updates will focus on **newer Minecraft versions only**
+## What's new in 1.1.7
 
-> versions (1.16.5 / 1.19.4) will remain available but will **no longer receive updates**.
+Forge 1.20.1 remains stable. NeoForge and Fabric builds for Minecraft 1.21.1 are in beta. Legacy builds remain available at their previous versions.
+
+- Expired messages leave the HUD safely. The HUD and history respect the server's width and spacing settings.
+- `/hudmute` and `/hudunmute` accept both channel names and short commands such as `twt`, `ad` and `anon`. Use `/hudmuted` to list saved mutes.
+- Raw broadcasts with `/hud` require permission level 3. Admins receive update notices on their first login when a newer version is available.
 
 ---
 
 ## Versions
-Each Minecraft version is maintained in a separate branch:
+Choose the branch for your Minecraft version and loader.
 
 | Minecraft | Loader | Status | Branch |
 |:---------:|:------:|:------:|:------:|
@@ -59,6 +59,8 @@ Each Minecraft version is maintained in a separate branch:
 | 1.19.2 | Forge | ⚠️ Legacy | [Open](https://github.com/M4riosDev/BetterMChats/tree/1.19.2) |
 | 1.19.4 | Forge | ⚠️ Legacy | [Open](https://github.com/M4riosDev/BetterMChats/tree/1.19.4) |
 | 1.20.1 | Forge | ✅ Stable | [Open](https://github.com/M4riosDev/BetterMChats/tree/1.20.1) |
+| 1.21.1 | NeoForge | Beta | [Open](https://github.com/M4riosDev/BetterMChats/tree/Beta-Neo-Forge-1.21.1) |
+| 1.21.1 | Fabric | Beta | [Open](https://github.com/M4riosDev/BetterMChats/tree/Beta-Fabric-1.21.1) |
 
 ---
 
