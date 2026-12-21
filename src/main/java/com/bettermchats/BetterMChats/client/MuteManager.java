@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 public class MuteManager {
@@ -17,13 +18,14 @@ public class MuteManager {
     private static final Set<String> MUTED_CHANNELS = new HashSet<>();
     private static File configDir;
 
-    static {
-        
+    public static void init() {
+        loadFrom(new File(Minecraft.getInstance().gameDirectory, "config/bettermchats"));
     }
 
-    public static void init() {
+    static void loadFrom(File directory) {
+        configDir = directory;
+        MUTED_CHANNELS.clear();
         try {
-            configDir = new File(Minecraft.getInstance().gameDirectory, "config/bettermchats");
             if (!configDir.exists()) {
                 configDir.mkdirs();
             }
@@ -33,20 +35,30 @@ public class MuteManager {
         }
     }
 
+    static String normalize(String channel) {
+        String key = channel.trim().toUpperCase(Locale.ROOT);
+        return switch (key) {
+            case "TWT" -> "TWITTER";
+            case "AD" -> "ADVERTISEMENT";
+            case "ANON" -> "ANONYMOUS";
+            default -> key;
+        };
+    }
+
     public static void muteChannel(String channel) {
-        String normalized = channel.toUpperCase().trim();
+        String normalized = normalize(channel);
         MUTED_CHANNELS.add(normalized);
         saveMutedChannels();
     }
 
     public static void unmuteChannel(String channel) {
-        String normalized = channel.toUpperCase().trim();
+        String normalized = normalize(channel);
         MUTED_CHANNELS.remove(normalized);
         saveMutedChannels();
     }
 
     public static void toggleMute(String channel) {
-        String normalized = channel.toUpperCase().trim();
+        String normalized = normalize(channel);
         if (MUTED_CHANNELS.contains(normalized)) {
             unmuteChannel(normalized);
         } else {
@@ -56,7 +68,7 @@ public class MuteManager {
 
     public static boolean isChannelMuted(String channel) {
         if (channel == null || channel.isEmpty()) return false;
-        return MUTED_CHANNELS.contains(channel.toUpperCase().trim());
+        return MUTED_CHANNELS.contains(normalize(channel));
     }
 
     public static Set<String> getMutedChannels() {
@@ -70,8 +82,11 @@ public class MuteManager {
                 try (FileReader reader = new FileReader(file)) {
                     MuteData data = GSON.fromJson(reader, MuteData.class);
                     if (data != null && data.mutedChannels != null) {
-                        MUTED_CHANNELS.clear();
-                        MUTED_CHANNELS.addAll(data.mutedChannels);
+                        for (String channel : data.mutedChannels) {
+                            if (channel != null && !channel.isBlank()) {
+                                MUTED_CHANNELS.add(normalize(channel));
+                            }
+                        }
                     }
                 }
             }

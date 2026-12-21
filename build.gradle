@@ -12,8 +12,8 @@ apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
 apply plugin: 'maven-publish'
 
-version = '1.1.6'
-group = 'com.bettermchats.bettermchats'
+version = mod_version
+group = mod_group_id
 archivesBaseName = 'BetterMChats-1.20.1'
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -62,7 +62,22 @@ repositories {
 }
 
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.2.0'
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+processResources {
+    inputs.property 'mod_version', project.mod_version
+    filesMatching('META-INF/mods.toml') {
+        expand mod_version: project.mod_version
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

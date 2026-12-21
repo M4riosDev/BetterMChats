@@ -15,7 +15,7 @@ import net.minecraftforge.network.PacketDistributor;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
-import java.net.URL;
+import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -33,11 +33,11 @@ public class ServerHudSync {
 
     private static final Map<UUID, String> LAST_NOTIFIED_VERSION = new HashMap<>();
 
-    private static volatile boolean UPDATE_CHECK_DONE = false;
-    private static volatile boolean UPDATE_AVAILABLE = false;
-    private static volatile String CURRENT_VERSION = "unknown";
-    private static volatile String RESOLVED_LATEST_VERSION = "";
-    private static volatile String RESOLVED_DOWNLOAD_URL = "";
+    // Start a single shared request only when the first admin connects.
+    private static class UpdateCheck {
+        static final CompletableFuture<UpdateInfo> RESULT =
+                CompletableFuture.supplyAsync(ServerHudSync::fetchLatestVersion);
+    }
 
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent e) {
@@ -69,27 +69,29 @@ public class ServerHudSync {
         if (!player.hasPermissions(3)) return;
         if (!ADMIN_UPDATE_NOTICE_ENABLED) return;
 
-        if (!UPDATE_CHECK_DONE) {
-            CompletableFuture.runAsync(ServerHudSync::runUpdateCheck);
-            return;
-        }
-
-        if (!UPDATE_AVAILABLE) return;
-
-        String currentVersion = CURRENT_VERSION;
-        String latestVersion = RESOLVED_LATEST_VERSION;
-        String downloadUrl = RESOLVED_DOWNLOAD_URL;
+        var server = player.getServer();
+        if (server == null) return;
 
         UUID playerId = player.getUUID();
-        String lastNotified = LAST_NOTIFIED_VERSION.get(playerId);
-        if (latestVersion.equalsIgnoreCase(lastNotified)) return;
+        UpdateCheck.RESULT.thenAcceptAsync(info -> {
+            if (server.getPlayerList().getPlayer(playerId) != player || !player.hasPermissions(3)) return;
+            notifyIfNewer(player, info);
+        }, server);
+    }
 
-        if (downloadUrl == null) {
-            downloadUrl = "";
-        } else {
-            downloadUrl = downloadUrl.trim();
-        }
+    private static void notifyIfNewer(ServerPlayer player, UpdateInfo info) {
+        String latestVersion = info.latestVersion;
+        if (latestVersion.isEmpty()) return;
+        String currentVersion = ModList.get()
+                .getModContainerById(FiveMHudMod.MODID)
+                .map(container -> container.getModInfo().getVersion().toString())
+                .orElse("unknown");
+        if (!isNewerVersion(latestVersion, currentVersion)) return;
 
+        UUID playerId = player.getUUID();
+        if (latestVersion.equalsIgnoreCase(LAST_NOTIFIED_VERSION.get(playerId))) return;
+
+        String downloadUrl = info.downloadUrl;
         String line1 = "[emoji=system][label=SYSTEM][box][color=#FFF200] New update is ready to install.";
         String line2 = "[emoji=system][label=SYSTEM][box][color=#FFF200] Current: " + currentVersion
                 + " | Latest: " + latestVersion
@@ -98,21 +100,6 @@ public class ServerHudSync {
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ChannelMsgPacket(line1));
         ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ChannelMsgPacket(line2));
         LAST_NOTIFIED_VERSION.put(playerId, latestVersion);
-    }
-
-    private static void runUpdateCheck() {
-        String currentVersion = ModList.get()
-                .getModContainerById(FiveMHudMod.MODID)
-                .map(container -> container.getModInfo().getVersion().toString())
-                .orElse("unknown");
-
-        UpdateInfo info = fetchLatestVersion();
-
-        CURRENT_VERSION = currentVersion;
-        RESOLVED_LATEST_VERSION = info.latestVersion;
-        RESOLVED_DOWNLOAD_URL = info.downloadUrl;
-        UPDATE_AVAILABLE = !info.latestVersion.isEmpty() && isNewerVersion(info.latestVersion, currentVersion);
-        UPDATE_CHECK_DONE = true;
     }
 
     private static UpdateInfo fetchLatestVersion() {
@@ -149,7 +136,7 @@ public class ServerHudSync {
     }
 
     private static String httpGet(String urlText) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlText).openConnection();
+        HttpURLConnection conn = (HttpURLConnection) URI.create(urlText).toURL().openConnection();
         conn.setRequestMethod("GET");
         conn.setConnectTimeout(HTTP_TIMEOUT_MS);
         conn.setReadTimeout(HTTP_TIMEOUT_MS);
